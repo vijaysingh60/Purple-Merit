@@ -1,0 +1,72 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model ScrapedSite {
+  id              String   @id @default(cuid())
+  url             String
+  normalizedUrl   String   @unique
+  rawHtmlSnapshot String?  @db.Text
+  extractionStatus String  @default("pending") // pending | ok | partial | failed
+  errorMessage    String?  @db.Text
+  /// data:image/jpeg;base64,... viewport capture (not full page)
+  previewScreenshot String? @db.Text
+  /// DOM regions with normalized viewport rects (from in-page evaluate)
+  detectedRegions   Json     @default("[]")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  designTokens DesignTokenSet?
+}
+
+model DesignTokenSet {
+  id            String   @id @default(cuid())
+  scrapedSiteId String   @unique
+  scrapedSite   ScrapedSite @relation(fields: [scrapedSiteId], references: [id], onDelete: Cascade)
+
+  colors     Json @default("{}")
+  typography Json @default("{}")
+  spacing    Json @default("{}")
+  shape      Json @default("{}")
+  /// regionId -> { cssProp -> value } for overlay / inspector edits
+  regionOverrides Json @default("{}")
+  /// regionId -> { x,y,w,h (0–1), zIndex?, rotation?, hidden? } artboard layout
+  regionLayout    Json @default("{}")
+  /// regionId -> user-edited label / copy for text-like layers
+  regionContent   Json @default("{}")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lockedTokens LockedToken[]
+  versions     TokenVersion[]
+}
+
+model LockedToken {
+  id              String   @id @default(cuid())
+  designTokenSetId String
+  designTokenSet  DesignTokenSet @relation(fields: [designTokenSetId], references: [id], onDelete: Cascade)
+
+  category String // colors | typography | spacing | shape
+  path     String // e.g. primary, headingFont, scale.2
+  createdAt DateTime @default(now())
+
+  @@unique([designTokenSetId, category, path])
+}
+
+model TokenVersion {
+  id               String   @id @default(cuid())
+  designTokenSetId String
+  designTokenSet   DesignTokenSet @relation(fields: [designTokenSetId], references: [id], onDelete: Cascade)
+
+  snapshotBefore Json?
+  snapshotAfter  Json
+  changeSummary  String?  @db.Text
+  createdAt      DateTime @default(now())
+}

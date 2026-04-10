@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "DesignTokenSet" ADD COLUMN IF NOT EXISTS "regionLayout" JSONB NOT NULL DEFAULT '{}';
+ALTER TABLE "DesignTokenSet" ADD COLUMN IF NOT EXISTS "regionContent" JSONB NOT NULL DEFAULT '{}';

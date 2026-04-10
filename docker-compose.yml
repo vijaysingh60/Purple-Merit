@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: stylesync
+      POSTGRES_PASSWORD: stylesync
+      POSTGRES_DB: stylesync
+    ports:
+      - "5432:5432"
+    volumes:
+      - stylesync_pg:/var/lib/postgresql/data
+
+volumes:
+  stylesync_pg:
